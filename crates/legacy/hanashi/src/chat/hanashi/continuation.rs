@@ -61,7 +61,7 @@ impl HanashiEncodingImpl {
             return Ok(None);
         };
 
-        let suffix_ids = self.tokenize_rendered(suffix, sentinel.as_deref())?;
+        let mut suffix_ids = self.tokenize_rendered(suffix, sentinel.as_deref())?;
         if suffix_ids.is_empty() {
             return Ok(None);
         }
@@ -98,6 +98,7 @@ impl HanashiEncodingImpl {
             }
             candidate.state.tokens.push(token);
         }
+        suffix_ids.extend(candidate.open_direct_text()?);
         candidate.parser.flush_extraction();
         candidate.update_messages_from_parser_state()?;
         *self = candidate;

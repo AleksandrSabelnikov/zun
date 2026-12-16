@@ -309,6 +309,9 @@ impl CommandBufferExecutable for MetalCommandBufferExecutable {
     type CommandBuffer = MetalCommandBuffer;
 
     fn submit(self) -> MetalCommandBufferPending {
+        // Wait before taking any Metal locks. Completion, not consumption of
+        // the Pending future, releases capacity (prefill may defer all waits).
+        let permit = crate::quiet::queue::reserve();
         let mut sparse_state_locked = self.context.sparse_state.lock();
         if sparse_state_locked.did_ops {
             sparse_state_locked.did_ops = false;
@@ -329,6 +332,9 @@ impl CommandBufferExecutable for MetalCommandBufferExecutable {
         let constant_allocator = self.constant_allocator;
         let allocation_pool = self.allocation_pool.clone();
         let feedback_handler = move |feedback: &ProtocolObject<dyn MTL4CommitFeedback>| {
+            if let Some(slot) = &permit {
+                drop(slot.lock().unwrap().take());
+            }
             let message = if let Some(error) = feedback.error() {
                 Err(MetalError::CommandBufferExecution(error.to_string()))
             } else {

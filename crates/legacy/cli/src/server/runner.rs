@@ -7,7 +7,7 @@ use tokio::sync::Mutex;
 use uzu::{
     engine::{Engine, EngineConfig},
     storage::DownloadPhase,
-    types::{basic::SamplingSeed, model::ModelSpecialization, session::chat::ChatConfig},
+    types::{basic::{ContextLength, SamplingSeed}, model::ModelSpecialization, session::chat::ChatConfig},
 };
 
 use crate::{
@@ -24,6 +24,7 @@ pub async fn run_server(
     host: String,
     port: u16,
     prefix_cache: bool,
+    context_length: Option<i64>,
     verbose_file_logs: bool,
     seed: Option<i64>,
     measure_energy: bool,
@@ -99,6 +100,11 @@ pub async fn run_server(
                 seed,
             })
         });
+        // Full attention without RoPE needs an explicit KV allocation bound.
+        let chat_config = match context_length {
+            Some(length) => chat_config.with_context_length(ContextLength::Custom { length }),
+            None => chat_config,
+        };
         let session = engine.chat(resolved, chat_config).await.context("Failed to create chat session")?;
         let state = ChatState {
             session: Arc::new(Mutex::new(session)),
@@ -143,6 +149,12 @@ pub async fn run_server(
         details = details,
     );
 
+    #[cfg(target_os = "macos")]
+    let rocket = rocket.attach(rocket::fairing::AdHoc::on_liftoff("ZUN readiness", |rocket| {
+        Box::pin(async move {
+            let _ = crate::control::SHUTDOWN.set(rocket.shutdown());
+        })
+    }));
     if let Err(error) = rocket.launch().await {
         bail!("Server error: {error}");
     }

@@ -1376,6 +1376,7 @@ dependencies = [
  "iocraft",
  "jiff",
  "jsonschema",
+ "keisoku",
  "nagare",
  "ratatui",
  "rocket",

@@ -10,7 +10,7 @@ use std::{collections::HashSet, sync::Arc};
 
 pub use error::Error;
 use shoji::types::{
-    basic::{Token, TokenId},
+    basic::{ReasoningEffort, Token, TokenId},
     session::chat::{ChatContentBlock, ChatMessage, ChatModelCapabilities, ChatRole},
 };
 use token_stream_parser::{Parser as _, ParserState as _, token_stream::TokenStreamParser};
@@ -172,6 +172,7 @@ impl EncodingTrait for HanashiEncodingImpl {
             self.parser.set_variable("tools", serde_json::Value::Bool(true));
         }
 
+        self.open_direct_text()?;
         self.parser.flush_extraction();
         self.update_messages_from_parser_state()?;
 
@@ -203,6 +204,36 @@ impl EncodingTrait for HanashiEncodingImpl {
 }
 
 impl HanashiEncodingImpl {
+    // Inkling's zero effort is a hint. Seed the text frame in both the
+    // prompt and parser, never by reclassifying generated thinking as text.
+    fn open_direct_text(&mut self) -> Result<Vec<TokenId>, Error> {
+        let Some(prefix) = self.config.rendering.direct_text_prefix.as_deref() else {
+            return Ok(Vec::new());
+        };
+        let mut disabled = false;
+        for message in &self.state.messages {
+            for block in &message.content {
+                match block {
+                    ChatContentBlock::Tools { .. } => return Ok(Vec::new()),
+                    ChatContentBlock::ReasoningEffort { value } if message.role == (ChatRole::System {}) => {
+                        disabled = *value == ReasoningEffort::Disabled;
+                    },
+                    _ => {},
+                }
+            }
+        }
+        if !disabled {
+            return Ok(Vec::new());
+        }
+        let ids = self.tokenize(prefix)?;
+        for &id in &ids {
+            let token = self.resolve_token(id, true)?;
+            self.push_token_to_parser(&token, true)?;
+            self.state.tokens.push(token);
+        }
+        Ok(ids)
+    }
+
     fn render_messages(
         &mut self,
         messages: &[ChatMessage],

@@ -27,4 +27,6 @@ pub use metrics::{BatteryMetrics, Fan, FanMetrics, MemoryMetrics, ThermalPressur
 #[cfg(any(target_os = "macos", target_os = "ios"))]
 pub use power_meter::{PowerMeter, PowerReading};
 pub use sensor::{Sensor, SensorKind, thermal_sensors};
+#[cfg(target_os = "macos")]
+pub use sys::{memory_pressure_level, smc::Smc, swap_bytes};
 pub use units::{Bytes, GigabytesPerSecond, Joules, Percent, Rpm};

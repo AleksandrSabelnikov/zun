@@ -25,7 +25,7 @@ pub use constants::{
     HID_USAGE_POWER_CURRENT, HID_USAGE_POWER_VOLTAGE, HID_USAGE_TEMPERATURE_SENSOR, event_field_base,
 };
 #[cfg(target_os = "macos")]
-pub use memory::read_memory;
+pub use memory::{memory_pressure_level, read_memory, swap_bytes};
 #[cfg(not(target_os = "macos"))]
 pub use sysctl::{perflevel_cores, sysctl_string};
 pub use thermal::read_thermal_pressure;

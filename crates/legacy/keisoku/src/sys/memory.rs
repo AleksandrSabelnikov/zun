@@ -1,5 +1,21 @@
 use crate::{metrics::MemoryMetrics, units::Bytes};
 
+pub fn memory_pressure_level() -> Option<i32> {
+    let mut level = 0i32;
+    let mut size = size_of::<i32>();
+    // SAFETY: sysctl writes at most `size` bytes into a live i32; no new value is supplied.
+    let result = unsafe {
+        libc::sysctlbyname(
+            c"kern.memorystatus_vm_pressure_level".as_ptr(),
+            (&raw mut level).cast(),
+            &mut size,
+            std::ptr::null_mut(),
+            0,
+        )
+    };
+    (result == 0 && size == size_of::<i32>()).then_some(level)
+}
+
 pub fn read_memory() -> Option<MemoryMetrics> {
     let mut ram_total = 0u64;
     unsafe {
@@ -42,7 +58,18 @@ pub fn read_memory() -> Option<MemoryMetrics> {
             * page_size
     };
 
-    let (swap_usage, swap_total) = unsafe {
+    let (swap_usage, swap_total) = swap_bytes().unwrap_or_default();
+    Some(MemoryMetrics {
+        ram_total: Bytes(ram_total),
+        ram_usage: Bytes(ram_usage),
+        swap_total: Bytes(swap_total),
+        swap_usage: Bytes(swap_usage),
+    })
+}
+
+/// System-wide (used, total). Preserve read failures for the Quiet watchdog.
+pub fn swap_bytes() -> Option<(u64, u64)> {
+    unsafe {
         let mut name = [libc::CTL_VM, libc::VM_SWAPUSAGE];
         let mut size = core::mem::size_of::<libc::xsw_usage>();
         let mut swap = core::mem::zeroed::<libc::xsw_usage>();
@@ -53,18 +80,11 @@ pub fn read_memory() -> Option<MemoryMetrics> {
             &mut size,
             core::ptr::null_mut(),
             0,
-        ) == 0
+        ) == 0 && size == size_of::<libc::xsw_usage>()
         {
-            (swap.xsu_used, swap.xsu_total)
+            Some((swap.xsu_used, swap.xsu_total))
         } else {
-            (0, 0)
+            None
         }
-    };
-
-    Some(MemoryMetrics {
-        ram_total: Bytes(ram_total),
-        ram_usage: Bytes(ram_usage),
-        swap_total: Bytes(swap_total),
-        swap_usage: Bytes(swap_usage),
-    })
+    }
 }

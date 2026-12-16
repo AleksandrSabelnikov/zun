@@ -12,6 +12,7 @@ mod utils;
 pub mod backends;
 
 pub mod engine;
+pub mod quiet;
 
 pub use utils::version::{TOOLCHAIN_VERSION, VERSION};
 

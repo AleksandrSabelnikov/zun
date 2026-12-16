@@ -427,6 +427,29 @@ fn unicode_survives_prefix_boundary_detection() {
 }
 
 #[test]
+fn inkling_direct_text_tracks_prompt_parser_and_continuation() {
+    let mut enc = encoding_with_eos(HanashiConfig::Inkling2Mini, "<|content_model_end_sampling|>");
+    let user = ChatMessage::user().with_text("173 + 29?".into());
+    let mut messages = vec![ChatMessage::system().with_reasoning_effort(ReasoningEffort::Disabled), user.clone()];
+    enc.encode(messages.clone()).unwrap();
+    let prefix = "<|message_model|><|content_text|>";
+    assert!(enc.state().text().ends_with(prefix));
+    decode(&mut enc, "202<|end_message|><|content_model_end_sampling|>");
+    let reply = ChatMessage::assistant().with_text("202".into());
+    assert_eq!(enc.state().messages.last(), Some(&reply));
+    messages.extend([reply, ChatMessage::user().with_text("Again?".into())]);
+    let appended = enc.try_append(&messages).unwrap().unwrap();
+    assert!(appended.ends_with(&enc.tokenize(prefix).unwrap()));
+    let continued = enc.state().text();
+    enc.reset().unwrap();
+    enc.encode(messages).unwrap();
+    assert_eq!(continued, enc.state().text());
+    enc.reset().unwrap();
+    enc.encode(vec![ChatMessage::system().with_reasoning_effort(ReasoningEffort::Default), user]).unwrap();
+    assert!(!enc.state().text().ends_with(prefix));
+}
+
+#[test]
 fn inkling_renders_and_streams_tool_turns() {
     let mut encoding = encoding_with_eos(HanashiConfig::Inkling2Mini, "<|content_model_end_sampling|>");
     let mut messages = history();

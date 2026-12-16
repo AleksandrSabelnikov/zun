@@ -50,6 +50,11 @@ impl Smc {
         })
     }
 
+    /// Local GPU-area sensor on supported Macs. Do not substitute zero.
+    pub fn gpu_temperature(&self) -> Option<f32> {
+        self.read_f32("Tg0a")
+    }
+
     pub fn fans(&self) -> FanMetrics {
         let count = self.read_u8(obfstr!("FNum")).unwrap_or(0);
         let fans = (0..count)

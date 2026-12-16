@@ -26,6 +26,9 @@ pub struct RendererConfig {
     pub grammar_trigger: Option<String>,
     #[serde(default, skip_serializing_if = "std::ops::Not::not")]
     pub grammar_trigger_when_disabled: bool,
+    /// Open the assistant text frame for explicit no-thinking requests without tools.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub direct_text_prefix: Option<String>,
     // Needed when the default lives inside the template rather than its field mapping.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub default_reasoning_effort: Option<ReasoningEffort>,

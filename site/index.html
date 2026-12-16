@@ -1,0 +1,103 @@
+<!doctype html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="description" content="ZUN — локальный AI для Mac с Apple Silicon. Запускайте модели в строке меню, общайтесь и подключайте редактор через локальный API.">
+  <title>ZUN — локальный AI на Mac</title>
+  <link rel="icon" href="ZUN.svg">
+  <link rel="stylesheet" href="zun.css">
+</head>
+<body>
+  <header>
+    <a class="brand" href="#home"><img src="ZUN.svg" alt="" width="40" height="40">ZUN</a>
+    <nav><a href="#guide">Инструкция</a><a href="#api">API</a><a href="https://github.com/AleksandrSabelnikov/zun">GitHub ↗</a></nav>
+  </header>
+  <main>
+    <section id="home">
+      <div>
+        <p class="tag">macOS 27+ &nbsp; / &nbsp; Apple Silicon</p>
+        <h1>Ваш AI.<br>На вашем Mac.</h1>
+        <p class="intro">Запускайте модель из строки меню. Пишите в мини-чат или подключите редактор. Запросы к локальной модели обрабатываются на Mac.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/AleksandrSabelnikov/zun/releases">Скачать на GitHub ↗</a>
+          <a href="#guide">Как это работает →</a>
+        </div>
+      </div>
+      <div class="scene">
+        <div class="bar"><img src="ZUN.svg" width="23" height="23" alt=""><span>12:34</span></div>
+        <div class="panel">
+          <div class="row"><img src="ZUN.svg" width="34" height="34" alt=""><strong>ZUN</strong><small>Демо</small></div>
+          <div class="model">Inkling 2 Mini <span>Q4</span></div>
+          <div class="modes" aria-label="Пример выбора профиля" role="group">
+            <button aria-pressed="true" data-tip="Бережный темп для повседневных задач.">Eco</button>
+            <button aria-pressed="false" data-tip="Более быстрые ответы с контролем температуры.">Quiet</button>
+            <button aria-pressed="false" data-tip="Максимальный темп. Потребление и нагрев могут вырасти.">Performance</button>
+          </div>
+          <p id="tip" aria-live="polite">Бережный темп для повседневных задач.</p>
+          <div class="row foot"><span>Локальный API</span><code>127.0.0.1:8003</code></div>
+        </div>
+      </div>
+    </section>
+    <section id="guide">
+      <p class="tag">Краткое руководство</p>
+      <h2>От установки до первого ответа</h2>
+      <div class="steps">
+        <article id="install">
+          <b>01</b><h3>Установите ZUN</h3>
+          <p id="download">Идёт подготовка первого публичного релиза. <a href="https://github.com/AleksandrSabelnikov/zun/releases">Релизы на GitHub ↗</a></p>
+          <p>На странице релиза GitHub в разделе Assets выберите файл <code>.dmg</code>. Откройте его и перетащите ZUN.app в «Программы».</p>
+          <p>Понадобятся Mac с Apple Silicon, macOS 27 или новее и Python 3.9+ для проверки модели.</p>
+        </article>
+        <article>
+          <b>02</b><h3>Добавьте веса</h3>
+          <p>В меню ⚙ выберите «Открыть папку моделей». Поместите готовую совместимую сборку в <code>~/Models/</code>. Веса не входят в приложение.</p>
+          <p><a href="#models">Поддерживаемые сборки ↓</a></p>
+        </article>
+        <article>
+          <b>03</b><h3>Начните с Eco</h3>
+          <p>Нажмите на лисёнка, выберите модель и нажмите «Запустить модель». Когда появится «Готов», откройте «Мини-чат».</p>
+          <p>Чтобы освободить память, нажмите «Остановить сервер». Закрытие панели оставляет модель в памяти.</p>
+        </article>
+      </div>
+    </section>
+    <section id="api">
+      <div><p class="tag">Для разработчиков</p><h2>Локальный API</h2>
+        <p>В клиенте с поддержкой OpenAI Chat Completions укажите базовый адрес <code>http://127.0.0.1:8003/v1</code>. После запуска модели проверьте её идентификатор:</p>
+        <pre><code>curl http://127.0.0.1:8003/v1/models</code></pre>
+        <p>Сервер доступен только на этом Mac. Запросы редактора к другим провайдерам и внешним инструментам регулируются отдельно.</p>
+      </div>
+      <div class="faq">
+        <details id="models" open><summary>Какие модели подходят?</summary>
+          <p>Поддерживаются два каталога с точными именами:</p>
+          <code>Inkling-2-Mini-Uncensored-ZUN_q4</code>
+          <p>Экспериментальный профиль, 4096 токенов на запрос вместе с ответом, без DFlare.</p>
+          <code>Qwen4-35B-A3B-Uncensored-Mirai-M</code>
+          <p>Формат Mirai-M с DFlash. Обычные MLX и GGUF не загружаются напрямую. Переименование файлов не конвертирует веса.</p>
+        </details>
+        <details><summary>Почему запуск заблокирован?</summary>
+          <p>Выберите модель и нажмите «Проверить без запуска». Панель проверит файлы и оценит запас памяти для контекста 4K. Для подробной диагностики в терминале выполните одну из команд:</p>
+          <pre><code>/Applications/ZUN.app/Contents/Helpers/zun start inkling --eco --dry-run</code></pre>
+          <pre><code>/Applications/ZUN.app/Contents/Helpers/zun start qwen4 --eco --dry-run</code></pre>
+          <p>При <code>BLOCKED</code> смотрите список <code>problems</code>. Если не хватает памяти, проверьте <code>margin_gib</code> в первой строке <code>scenarios</code>. Отрицательное число показывает, сколько ГиБ не хватает для контекста 4K с резервом. Дождитесь освобождения памяти и повторите проверку.</p>
+          <p><code>PREFLIGHT_OK</code> означает, что предварительная проверка пройдена. При запуске движок дополнительно проверит датчики и давление памяти.</p>
+        </details>
+        <details><summary>Как работают профили?</summary>
+          <p>Eco, Quiet и Performance регулируют темп вычислений. Это не аппаратные лимиты мощности. Панель показывает целевую скорость, а фактическая зависит от модели и нагрузки.</p>
+        </details>
+        <details><summary>Как обновлять ZUN?</summary>
+          <p>В подписанной версии включите проверку обновлений в меню ⚙. Для установки потребуется ваше подтверждение. Обновлять приложение лучше при остановленном сервере.</p>
+        </details>
+      </div>
+    </section>
+  </main>
+  <footer><span>ZUN · Rust + Metal</span><span>На базе <a href="https://github.com/trymirai/uzu">Uzu</a> · MIT</span></footer>
+  <script>
+    const buttons = document.querySelectorAll('.modes button');
+    for (const button of buttons) button.onclick = () => {
+      for (const item of buttons) item.setAttribute('aria-pressed', String(item === button));
+      document.getElementById('tip').textContent = button.dataset.tip;
+    };
+  </script>
+</body>
+</html>

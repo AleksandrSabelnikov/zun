@@ -52,6 +52,8 @@ struct StreamEnqueuer<'a, B: Backend> {
     context_ring: Option<B::GlobalGpuBuffer>,
     metrics: TokenStreamMetrics,
     propose_trie: bool,
+    draft_stats: crate::quiet::DraftStats,
+    pacer: Option<crate::quiet::Pacer>,
 }
 
 enum GenerationJob<B: Backend> {
@@ -311,6 +313,8 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
             context_ring,
             metrics,
             propose_trie: true,
+            draft_stats: crate::quiet::DraftStats::default(),
+            pacer: crate::quiet::Pacer::enabled(),
         })
     }
 
@@ -350,7 +354,13 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
         // NOTE: this is required for attention correctness (hardcoded suffix
         // capacity). This is really bad design, attention should be rewritten to
         // allow on-demand suffix length
-        let batch_size = ATTENTION_SUFFIX_CAPACITY as usize;
+        // Vision uses ATTENTION_SUFFIX_CAPACITY for its own scratch sizing.
+        let text_only = input.iter().all(|part| matches!(part, LanguageModelInput::Tokens(_)));
+        let batch_size = if self.pacer.is_some() && text_only {
+            (ATTENTION_SUFFIX_CAPACITY as usize).min(256)
+        } else {
+            ATTENTION_SUFFIX_CAPACITY as usize
+        };
         let use_ngram_ramp = self.model.decoder.has_ngram_embeddings();
 
         let mut total_input_length = 0;
@@ -426,6 +436,9 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
         for step in prefix_steps {
             match step {
                 LanguageModelInput::Tokens(chunk) => {
+                    if let Some(pacer) = &mut self.pacer {
+                        pacer.before_prefill(chunk.len());
+                    }
                     Self::prefill_tokens(
                         self.model,
                         self.model_state,
@@ -456,6 +469,9 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
             }
         }
 
+        if let Some(pacer) = &mut self.pacer {
+            pacer.before_prefill(final_chunk.len());
+        }
         if self.model.decoder.prefill_cache_skips_trailing_layers() && final_chunk.len() > 1 {
             let (prefix, last) = final_chunk.split_at(final_chunk.len() - 1);
             Self::prefill_tokens(
@@ -595,7 +611,9 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
             && let Some(speculator) = &self.model.speculator
             && let Some(shape) = speculator.make_shape(
                 self.model_state.max_context_length.map(|max_context_length| max_context_length - context_length),
-            ) {
+            )
+            && self.draft_stats.allow_next()
+        {
             let last_batch_dim = last_job.batch_dim();
 
             let (target_output_norm, target_output_token) = if last_batch_dim.full_accept() {
@@ -667,7 +685,7 @@ impl<'a, B: Backend> StreamEnqueuer<'a, B> {
             let token_range = if last_job.batch_dim().full_accept() {
                 0..token_word_bytes
             } else {
-                // Technically a CPU-bubble, but only hit at the end of context window.
+                // Transition from a tree to a flat pass at context end or during cooldown.
                 let resolved = last_job
                     .resolve(
                         &self.model.engine.context,
@@ -1199,10 +1217,19 @@ impl<'a, B: Backend> LanguageModelStream<'a, B> {
             return None;
         }
 
+        if *i == 0 && self.submitter.pacer.is_some() && !resolved.batch_dim.full_accept() {
+            self.submitter.draft_stats.record(resolved.batch_dim.size() as usize, resolved.output_tokens.len());
+        }
         let token = resolved.output_tokens[*i];
         *i += 1;
 
         self.submitter.model_state.tokens.push(token);
+        if let Some(pacer) = &mut self.submitter.pacer {
+            pacer.emitted();
+            if self.submitter.metrics.num_tokens_returned == 0 {
+                pacer.begin_decode();
+            }
+        }
         self.submitter.metrics.num_tokens_accepted += 1;
         self.submitter.metrics.num_tokens_returned += 1;
         Some(token)
@@ -1213,6 +1240,12 @@ impl<'a, B: Backend> LanguageModelStream<'a, B> {
             return Ok(Some(token));
         }
 
+        // One delay per completed pass, including all accepted draft tokens.
+        if let Some((_, emitted)) = &self.emitting
+            && let Some(pacer) = &mut self.submitter.pacer
+        {
+            pacer.before_decode(*emitted);
+        }
         if let Some(job) = self.job.take() {
             let context_full = self.submitter.model_state.max_context_length.is_some_and(|max_context_length| {
                 self.submitter.model_state.transformer_state.context_length() >= max_context_length
@@ -1317,6 +1350,13 @@ impl<'a, B: Backend> LanguageModelStream<'a, B> {
 
 impl<'a, B: Backend> Drop for LanguageModelStream<'a, B> {
     fn drop(&mut self) {
+        let stats = &self.submitter.draft_stats;
+        if let Some(mean) = stats.tokens_per_pass() {
+            eprintln!(
+                "ZUN DFlash: passes={} candidates={} matched={} root_only={} verified_tokens/pass={mean:.2}",
+                stats.passes, stats.candidates, stats.matched, stats.misses
+            );
+        }
         if !self.closed()
             && self
                 .submitter
