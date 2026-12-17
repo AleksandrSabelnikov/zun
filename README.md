@@ -1,8 +1,7 @@
 # ZUN 0.1.0
 
 Локальный AI-движок для Apple Silicon на базе [Uzu](https://github.com/trymirai/uzu).
-[Скачать DMG на GitHub](https://github.com/AleksandrSabelnikov/zun/releases/latest) ·
-[Сайт и инструкция](https://aleksandrsabelnikov.github.io/zun/)
+[Скачать DMG на GitHub](https://github.com/AleksandrSabelnikov/zun/releases/latest)
 
 Откройте DMG, перенесите ZUN.app в «Программы» и нажмите на лисёнка в строке меню.
 Модель выбирается вручную, профиль по умолчанию — Eco. Веса не входят в DMG.
@@ -20,7 +19,7 @@ macOS может заблокировать его открытие. Обнов�
 выполните `sh scripts/build-zun-menu.sh`, затем `open target/ZUN.app`.
 Только для подписанного выпуска скрипт загружает Sparkle 2.11.0 с проверкой SHA-256. Внутри приложения — CLI
 и движок; для проверки весов нужен Python 3.9+. Модели загружаются вручную
-из `~/Models/`. [Руководство и список сборок](https://aleksandrsabelnikov.github.io/zun/#models).
+из `~/Models/`. [Подготовка Inkling](#первая-модель-inkling-для-zun).
 
 `sh scripts/package-zun.sh --preview` создаёт локальный DMG с контрольной суммой.
 В этой сборке обновления отключены.
@@ -34,7 +33,7 @@ sh scripts/build-zun-menu.sh
 sh scripts/package-zun.sh --github
 ```
 В `target/ZUN-<версия>-<номер>-github/` появятся DMG с локальной подписью,
-SHA-256, файлы сайта и Homebrew Cask. У этой сборки нет нотариального заверения,
+SHA-256 и Homebrew Cask. У этой сборки нет нотариального заверения,
 macOS может заблокировать открытие. Обновления устанавливаются вручную.
 
 Для нотариально заверенного выпуска нужен Developer ID Application, профиль `notarytool` и ключ Sparkle
@@ -44,13 +43,9 @@ macOS может заблокировать открытие. Обновлени
 После сборки панели `sh scripts/package-zun.sh --release` отправляет DMG в Apple
 для нотариального заверения и готовит `target/ZUN-<версия>-<номер>/`.
 Исходники хранятся на GitHub, а установщики распространяются через GitHub Releases.
-Кнопка «Скачать на GitHub» открывает страницу последнего стабильного релиза.
-Для публикации выберите GitHub Actions в Settings → Pages, приложите DMG и `.sha256`
-к GitHub Release `v<версия>`. Для сборки со Sparkle также приложите подписанный
-`site/appcast.xml` без изменений. После публикации стабильного релиза сценарий
-`ZUN website` сверит SHA-256 и развернёт сайт на Pages. Его можно запустить вручную
-для последнего стабильного релиза. Команда Homebrew отображается после добавления
-соответствующего `Casks/zun.rb` в основную ветку репозитория.
+Для публикации приложите DMG и `.sha256` к GitHub Release `v<версия>`.
+Для обновлений Sparkle нужна отдельная публикация подписанного `site/appcast.xml`
+по адресу `SUFeedURL`. Автоматическая публикация ленты отключена.
 
 ### Первая модель: Inkling для ZUN
 

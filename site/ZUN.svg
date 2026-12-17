@@ -1,7 +1,0 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" width="512" height="512">
-  <title>ZUN — лисёнок</title>
-  <rect width="100" height="100" rx="22" fill="#242425"/>
-  <path d="M30 60C31 51 35 44 43 37Q39 25 43 12Q54 16 60 26C72 26 74 38 87 39Q84 50 70 53C65 62 76 72 76 85H58C27 89 8 77 13 51C23 68 53 53 58 85"
-        fill="none" stroke="#fff" stroke-width="3.6" stroke-linecap="round" stroke-linejoin="round"/>
-  <circle cx="68" cy="38" r="2.7" fill="#fff"/>
-</svg>

@@ -6,7 +6,7 @@ cask "zun" do
       verified: "github.com/aleksandrsabelnikov/zun/"
   name "ZUN"
   desc "Local AI inference from the macOS menu bar"
-  homepage "https://aleksandrsabelnikov.github.io/zun/"
+  homepage "https://github.com/AleksandrSabelnikov/zun"
 
   depends_on arch: :arm64
   depends_on macos: ">= 27"
