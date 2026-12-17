@@ -1,0 +1,162 @@
+[package]
+name = "uzu-engine"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+build = "build/main.rs"
+
+[lints]
+workspace = true
+
+[features]
+default = ["metal", "cpu"]
+
+metal = [
+    "dep:rayon",
+    "dep:clang-ast",
+    "dep:depfile",
+    "dep:tempfile",
+    "dep:serde_json",
+    "dep:objc2",
+    "dep:obfstr",
+    "dep:blake3",
+    "dep:xxhash-rust",
+    "dep:metal",
+    "dep:rangemap",
+]
+
+vulkan = [
+    "cpu",
+    "bytemuck/min_const_generics",
+    "dep:ash",
+    "dep:vk-mem",
+    "dep:dirs",
+    "dep:shader-slang",
+    "dep:blake3",
+    "dep:serde_json",
+    "dep:regex",
+    "dep:rayon",
+    "dep:spirv",
+    "dep:rangemap",
+]
+
+webgpu = [
+    "dep:rayon",
+    "dep:serde_json",
+    "dep:blake3",
+    "dep:shader-slang",
+    "dep:shader-slang-sys",
+    "dep:regex",
+    "dep:naga",
+    "dep:wgpu",
+]
+
+cpu = [] # TODO: move libm here
+
+[build-dependencies]
+anyhow.workspace = true
+walkdir.workspace = true
+derive_more.workspace = true
+serde.workspace = true
+quote.workspace = true
+proc-macro2.workspace = true
+syn.workspace = true
+prettyplease.workspace = true
+itertools.workspace = true
+rhai.workspace = true
+shader-slang = { workspace = true, optional = true }
+shader-slang-sys = { workspace = true, optional = true }
+regex = { workspace = true, optional = true }
+naga = { workspace = true, optional = true, features = ["wgsl-in"] }
+spirv = { workspace = true, optional = true }
+blake3 = { workspace = true, optional = true }
+serde_json = { workspace = true, features = ["unbounded_depth"], optional = true }
+rayon = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "visionos"))'.build-dependencies]
+clang-ast = { workspace = true, optional = true }
+depfile = { workspace = true, optional = true }
+tempfile = { workspace = true, optional = true }
+xxhash-rust = { workspace = true, features = ["xxh3"], optional = true }
+
+[dependencies]
+uzu-engine-macros.workspace = true
+bitflags.workspace = true
+derive_more = { workspace = true, features = ["debug"] }
+shoji.workspace = true
+half.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+monostate.workspace = true
+thiserror.workspace = true
+tokenizers.workspace = true
+xgrammar.workspace = true
+schemars.workspace = true
+rangemap = { workspace = true, optional = true }
+bytemuck = { workspace = true, features = ["derive"] }
+num-traits.workspace = true
+libm.workspace = true
+futures.workspace = true
+itertools.workspace = true
+parking_lot.workspace = true
+wgpu = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "macos", target_os = "ios", target_os = "tvos", target_os = "visionos"))'.dependencies]
+objc2 = { workspace = true, optional = true }
+obfstr = { workspace = true, optional = true }
+xxhash-rust = { workspace = true, features = ["xxh3"], optional = true }
+metal = { workspace = true, optional = true }
+
+[target.'cfg(any(target_os = "linux", target_os = "windows", target_os = "android"))'.dependencies]
+ash = { workspace = true, optional = true }
+vk-mem = { workspace = true, optional = true }
+dirs = { workspace = true, optional = true }
+
+[target.'cfg(target_arch = "wasm32")'.dependencies]
+tokenizers = { workspace = true, features = ["unstable_wasm"] }
+wgpu = { workspace = true, optional = true, features = ["fragile-send-sync-non-atomic-wasm"] }
+wasm-bindgen.workspace = true
+wasm-bindgen-futures.workspace = true
+web-sys = { workspace = true, features = [
+    "Blob",
+    "DomException",
+    "File",
+    "FileSystemDirectoryHandle",
+    "FileSystemFileHandle",
+    "Navigator",
+    "StorageManager",
+    "Window",
+] }
+
+[target.'cfg(not(target_arch = "wasm32"))'.dependencies]
+async-fs.workspace = true
+
+[target.'cfg(unix)'.dependencies]
+libc.workspace = true
+
+[target.'cfg(not(target_arch = "wasm32"))'.dev-dependencies]
+test-tag.workspace = true
+proptest.workspace = true
+criterion.workspace = true
+libtest-mimic.workspace = true
+rand.workspace = true
+rand_distr.workspace = true
+is_close.workspace = true
+ndarray.workspace = true
+rstest.workspace = true
+tokio = { workspace = true, features = ["full"] }
+uzu.workspace = true
+
+[target.'cfg(target_os = "ios")'.dev-dependencies]
+objc2.workspace = true
+objc2-foundation.workspace = true
+
+# GPU temperature for bench cooldown. keisoku is macOS-only — its power /
+# IOReport subsystem does not build for iOS — and cooldown is a dev-machine
+# concern, so on-device (iOS) builds skip it (see metrics.rs stub).
+[target.'cfg(target_os = "macos")'.dev-dependencies]
+keisoku.workspace = true

@@ -1,0 +1,121 @@
+[envs]
+MACOSX_DEPLOYMENT_TARGET = "27.0"
+IPHONEOS_DEPLOYMENT_TARGET = "27.0"
+XROS_DEPLOYMENT_TARGET = "27.0"
+TVOS_DEPLOYMENT_TARGET = "27.0"
+WATCHOS_DEPLOYMENT_TARGET = "27.0"
+CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS = "-C target-feature=+crt-static"
+CARGO_NDK_PLATFORM = "31"
+
+[tools]
+maturin = { provider = "uv", version = "1.16.0" }
+cargo-ndk = { provider = "cargo", version = "4.1.2" }
+
+[targets."aarch64-apple-darwin"]
+features = ["metal"]
+aliases = ["apple", "macos"]
+required_envs = ["MACOSX_DEPLOYMENT_TARGET"]
+
+[targets."aarch64-apple-ios"]
+features = ["metal"]
+aliases = ["apple", "ios"]
+required_envs = ["IPHONEOS_DEPLOYMENT_TARGET"]
+
+[targets."aarch64-apple-ios-sim"]
+features = ["metal"]
+aliases = ["apple", "ios-sim", "ios-simulator"]
+required_envs = ["IPHONEOS_DEPLOYMENT_TARGET"]
+
+[targets."aarch64-apple-ios-macabi"]
+features = ["metal"]
+aliases = ["apple", "maccatalyst"]
+required_envs = ["IPHONEOS_DEPLOYMENT_TARGET"]
+
+[targets."aarch64-unknown-linux-gnu"]
+features = ["cpu"]
+aliases = ["linux"]
+
+[targets."x86_64-unknown-linux-gnu"]
+features = ["cpu"]
+aliases = ["linux"]
+
+[targets."aarch64-pc-windows-msvc"]
+features = ["cpu"]
+aliases = ["windows"]
+
+[targets."x86_64-pc-windows-msvc"]
+features = ["cpu"]
+aliases = ["windows"]
+required_envs = ["CARGO_TARGET_X86_64_PC_WINDOWS_MSVC_RUSTFLAGS"]
+
+[targets."aarch64-linux-android"]
+features = ["cpu"]
+aliases = ["android"]
+required_envs = ["CARGO_NDK_PLATFORM"]
+
+[targets."wasm32-unknown-unknown"]
+features = ["webgpu"]
+aliases = ["wasm"]
+
+[languages.rust]
+targets = [
+    "aarch64-apple-darwin",
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "aarch64-apple-ios-macabi",
+]
+tools = []
+bindings = []
+examples_path = "crates/legacy/uzu/examples"
+
+[languages.python]
+targets = ["aarch64-apple-darwin"]
+tools = ["maturin"]
+bindings = ["pyo3"]
+examples_path = "crates/legacy/uzu/bindings/python/examples"
+
+[languages.swift]
+targets = [
+    "aarch64-apple-darwin",
+    "aarch64-apple-ios",
+    "aarch64-apple-ios-sim",
+    "aarch64-apple-ios-macabi",
+]
+tools = []
+bindings = ["uniffi"]
+examples_path = "crates/legacy/uzu/bindings/swift/Sources/Examples"
+
+[languages.typescript]
+targets = ["aarch64-apple-darwin"]
+tools = []
+bindings = ["napi"]
+examples_path = "crates/legacy/uzu/bindings/typescript/examples"
+
+[languages.wasm]
+targets = ["wasm32-unknown-unknown"]
+tools = []
+bindings = ["wasm"]
+
+[languages.kotlin]
+targets = [
+    "aarch64-apple-darwin",
+    "x86_64-unknown-linux-gnu",
+    "x86_64-pc-windows-msvc",
+    "aarch64-linux-android",
+]
+tools = ["cargo-ndk"]
+bindings = ["uniffi"]
+examples_path = "crates/legacy/uzu/bindings/kotlin/src/commonTest/kotlin/com/trymirai/uzu/examples"
+
+[binaries.mirai]
+crate = "cli"
+targets = ["aarch64-apple-darwin"]
+
+[examples]
+quick-start = { title = "Quick Start", description = "Minimal snippet that downloads a model and generates a single reply" }
+chat = { title = "Chat", description = "In this example, we will download a model and get a reply to a specific list of messages:", explanation = "Once loaded, the same `ChatSession` can be reused for multiple requests until you drop it. Each model may consume a significant amount of RAM, so it's important to keep only one session loaded at a time. For iOS apps, we recommend adding the [Increased Memory Capability](https://developer.apple.com/documentation/bundleresources/entitlements/com.apple.developer.kernel.increased-memory-limit) entitlement to ensure your app can allocate the required memory." }
+chat-cloud = { title = "Chat with the cloud model", description = "In this example, we will get a reply to a specific list of messages from a cloud model:" }
+chat-shared-instance = { title = "Chat with shared instance", description = "This example shows how to reuse chat instance without reloading model into memory:" }
+chat-structured-output = { title = "Chat with structured output", description = "Sometimes you want the generated output to be valid JSON with predefined fields. You can use `Grammar` to manually specify a JSON schema for the response you want to receive:" }
+tool-calls = { title = "Tool calls", description = "This example shows how to use external tools:" }
+vision = { title = "Vision", description = "This example shows how to ask a model about images:" }

@@ -1,0 +1,66 @@
+use std::sync::Arc;
+
+use shoji::types::model::Model;
+
+use crate::{
+    engine::{DownloaderStream, EngineError},
+    storage::{DownloadState, Storage},
+};
+
+/// Controls the copy of one downloadable model on this device.
+#[bindings::export(Class)]
+#[derive(Clone)]
+pub struct Downloader {
+    model: Model,
+    storage: Arc<Storage>,
+}
+
+impl Downloader {
+    pub(crate) fn new(
+        model: Model,
+        storage: Arc<Storage>,
+    ) -> Self {
+        Self {
+            model,
+            storage,
+        }
+    }
+}
+
+#[bindings::export(Implementation)]
+impl Downloader {
+    #[bindings::export(Method(Getter))]
+    pub async fn state(&self) -> Result<DownloadState, EngineError> {
+        Ok(self.storage.state(&self.model).await?)
+    }
+
+    /// Starts the download, or continues it from where it stopped, and returns while it runs.
+    #[bindings::export(Method)]
+    pub async fn start(&self) -> Result<(), EngineError> {
+        Ok(self.storage.start(&self.model).await?)
+    }
+
+    /// Downloads the model and returns once it is ready to use.
+    #[bindings::export(Method)]
+    pub async fn download(&self) -> Result<(), EngineError> {
+        Ok(self.storage.download(&self.model).await?)
+    }
+
+    /// Stops the download or deletion in progress. Downloaded data is kept.
+    #[bindings::export(Method)]
+    pub async fn stop(&self) -> Result<(), EngineError> {
+        Ok(self.storage.stop(&self.model).await?)
+    }
+
+    /// Removes the model from this device, waiting for sessions and other engines using it to let go.
+    #[bindings::export(Method)]
+    pub async fn delete(&self) -> Result<(), EngineError> {
+        Ok(self.storage.delete(&self.model).await?)
+    }
+
+    /// The states the model goes through until the work in progress on it ends.
+    #[bindings::export(Method)]
+    pub async fn progress(&self) -> Result<DownloaderStream, EngineError> {
+        Ok(DownloaderStream::new(self.storage.watch(&self.model).await?))
+    }
+}

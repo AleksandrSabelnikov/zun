@@ -1,0 +1,40 @@
+[package]
+name = "cli-tools"
+edition.workspace = true
+rust-version.workspace = true
+version.workspace = true
+authors.workspace = true
+homepage.workspace = true
+repository.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "cli-tools"
+path = "src/main.rs"
+
+[dependencies]
+clap.workspace = true
+ignore.workspace = true
+itertools.workspace = true
+walkdir.workspace = true
+heck.workspace = true
+syn.workspace = true
+serde.workspace = true
+toml.workspace = true
+toml_edit.workspace = true
+regex.workspace = true
+semver.workspace = true
+download-manager.workspace = true
+futures-util.workspace = true
+kiban.workspace = true
+tokio = { workspace = true, features = ["macros", "rt-multi-thread"] }
+tokenizers.workspace = true
+serde_json.workspace = true
+minijinja.workspace = true
+anyhow.workspace = true
+indexmap.workspace = true
+colored.workspace = true
+uniffi = { workspace = true, features = ["bindgen"] }
+
+[lints]
+workspace = true
